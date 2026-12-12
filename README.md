@@ -24,7 +24,7 @@ Em vez de despejar instruções monolíticas de uma só vez no contexto do agent
 
 ---
 
-## 📚 Catálogo por Álbum
+## Catálogo por Álbum
 
 <!-- AUTO_SKILLS_TABLE:START -->
 ### 💿 Vol. 1 — Segurança & Integridade
@@ -45,7 +45,7 @@ Em vez de despejar instruções monolíticas de uma só vez no contexto do agent
 | `resilience-observability` | Use esta skill para blindar aplicações para produção com observabilidade útil e tolerância a falhas: logs estruturados sem vazar PII/segredos, correlation IDs, timeouts/retries com backoff/circuit breaker em chamadas externas e tratamento consistente de erros. Não use para auditoria de segurança/AuthZ (use security-audit) nem idempotência de banco/pagamentos (use transaction-integrity). | `3 refs` | [`SKILL.md`](skills/vol-2-engineering/resilience-observability/SKILL.md) |
 | `safe-refactoring` | Use esta skill para refatorar, modularizar ou dividir arquivos grandes, acoplados ou monolíticos ("God files", controllers, services ou telas gigantes) em camadas limpas, sem alterar o comportamento observável e protegido por testes de caracterização. Não use para corrigir bugs ou redesenhar features ao mesmo tempo. | `3 refs` | [`SKILL.md`](skills/vol-2-engineering/safe-refactoring/SKILL.md) |
 
-### ✨ Vol. 3 — Interface, UX & Acabamento
+### 💿 Vol. 3 — Interface, UX & Acabamento
 
 | Skill | Descrição | Camada 3 | Arquivo |
 | :--- | :--- | :--- | :--- |
@@ -54,7 +54,7 @@ Em vez de despejar instruções monolíticas de uma só vez no contexto do agent
 | `design-system-craft` | Use esta skill para definir ou evoluir a direção visual, design tokens, tipografia, escala de espaçamento, superfícies light/dark, responsividade mobile-first e micro-interações/motion de qualquer interface (Web ou Mobile), eliminando aparência genérica ("AI slop"). Não use para fluxos de estados/recuperação de erro (use premium-ux-craft) nem auditoria WCAG/teclado (use a11y-interaction-guard). | `4 refs` | [`SKILL.md`](skills/vol-3-ux/design-system-craft/SKILL.md) |
 | `premium-ux-craft` | Use esta skill ao projetar, codificar ou refinar fluxos de usuário e telas para elevar o produto acima do "teto de commodity": teatro do sistema (progresso em etapas), ações reversíveis (Undo/Optimistic UI), Matriz dos 5 Estados (Ideal, Empty, Loading, Error, Parcial), recuperação graciosa de falhas e microcopy humana em PT-BR. Não use para auditoria read-only (use ui-ux-audit) nem design system/tokens visuais puros (use design-system-craft). | `4 refs` | [`SKILL.md`](skills/vol-3-ux/premium-ux-craft/SKILL.md) |
 
-### 🧭 Vol. 4 — Workflow, Decisões & Entrega
+### 💿 Vol. 4 — Workflow, Decisões & Entrega
 
 | Skill | Descrição | Camada 3 | Arquivo |
 | :--- | :--- | :--- | :--- |
