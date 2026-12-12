@@ -36,7 +36,7 @@ Em vez de despejar instruções monolíticas de uma só vez no contexto do agent
 | `security-audit` | Use esta skill para auditar e corrigir vulnerabilidades de segurança em qualquer aplicação (Web, Mobile, API ou BaaS): regras de negócio expostas no cliente (Zero-Client Trust), vazamento de segredos, falhas de autorização/IDOR/RBAC e Row Level Security (RLS) em bancos expostos por API. Não use para validação de schemas/contratos (use input-validation-guard) nem concorrência/pagamentos (use transaction-integrity). | `4 refs · 1 asset` | [`SKILL.md`](skills/vol-1-security/security-audit/SKILL.md) |
 | `transaction-integrity` | Use esta skill para auditar, prevenir e corrigir race conditions (estoque, saldo, cupons, vagas, convites, contadores) e garantir idempotência em endpoints críticos, chamadas de pagamento e webhooks (Stripe, Pagar.me, Asaas, Mercado Pago ou APIs transacionais). Não use para validação de schema/DTOs (use input-validation-guard) nem autorização/RLS (use security-audit). | `4 refs` | [`SKILL.md`](skills/vol-1-security/transaction-integrity/SKILL.md) |
 
-### 🏗️ Vol. 2 — Arquitetura, Qualidade & Performance
+### 💿 Vol. 2 — Arquitetura, Qualidade & Performance
 
 | Skill | Descrição | Camada 3 | Arquivo |
 | :--- | :--- | :--- | :--- |
