@@ -1,12 +1,13 @@
 ﻿<#
 .SYNOPSIS
-    Sincronizador de Skills Multi-IA para Windows (PowerShell) com suporte a Álbuns.
+    Sincronizador de Skills Multi-IA para Windows (PowerShell) com suporte a Álbuns e Camadas.
 .DESCRIPTION
-    Vincula as skills deste repositório ao Antigravity, Android Studio, IntelliJ IDEA,
-    Claude Code, Cursor e Junie sem exigir privilégios de administrador (via Junctions).
+    Vincula as pastas completas das skills (SKILL.md + references/ + assets/ + scripts/) ao
+    Antigravity, Android Studio, IntelliJ IDEA, Claude Code, Cursor (.cursor\skills) e Junie
+    sem exigir privilégios de administrador (via Junctions).
 .EXAMPLE
     .\sync.ps1
-    .\sync.ps1 -Album vol-1
+    .\sync.ps1 -Album vol-1,vol-3
     .\sync.ps1 -Project "C:\dev\meu-projeto"
 #>
 
@@ -21,7 +22,7 @@ if ($Help) {
     Write-Host ""
     Write-Host "Opcoes:"
     Write-Host "  (sem argumentos)       Sincroniza todos os albuns globalmente"
-    Write-Host "  -Album <ALBUM>         Sincroniza apenas um album especifico (ex: vol-1, vol-2)"
+    Write-Host "  -Album <ALBUM>         Sincroniza um ou mais albuns separados por virgula (ex: vol-1,vol-3)"
     Write-Host "  -Project <PATH>        Sincroniza dentro do diretorio de um projeto especifico"
     Write-Host "  -Help                  Exibe esta mensagem de ajuda"
     exit 0
@@ -31,9 +32,26 @@ $ErrorActionPreference = "Stop"
 $SourceDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SkillsRoot = Join-Path $SourceDir "skills"
 
+$AlbumFilters = @()
+if (-not [string]::IsNullOrWhiteSpace($Album)) {
+    $AlbumFilters = $Album.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+}
+
 # Resolver albuns selecionados
 $AlbumDirs = Get-ChildItem -Path $SkillsRoot -Directory | Where-Object {
-    [string]::IsNullOrWhiteSpace($Album) -or ($_.Name -eq $Album) -or ($_.Name -like "$Album-*")
+    if ($AlbumFilters.Count -eq 0) {
+        $true
+    } else {
+        $dirName = $_.Name
+        $matched = $false
+        foreach ($flt in $AlbumFilters) {
+            if (($dirName -eq $flt) -or ($dirName -like "$flt-*")) {
+                $matched = $true
+                break
+            }
+        }
+        $matched
+    }
 }
 
 if (-not $AlbumDirs -or $AlbumDirs.Count -eq 0) {
@@ -41,10 +59,10 @@ if (-not $AlbumDirs -or $AlbumDirs.Count -eq 0) {
     exit 1
 }
 
-Write-Host "Sincronizando biblioteca de skills..." -ForegroundColor Cyan
+Write-Host "Sincronizando biblioteca de skills (v3 - Progressive Disclosure)..." -ForegroundColor Cyan
 Write-Host "Origem: $SkillsRoot"
-if (-not [string]::IsNullOrWhiteSpace($Album)) {
-    Write-Host "Album filtrado: $Album" -ForegroundColor Yellow
+if ($AlbumFilters.Count -gt 0) {
+    Write-Host "Album(ns) filtrado(s): $($AlbumFilters -join ', ')" -ForegroundColor Yellow
 }
 
 function Get-SelectedSkills {
@@ -57,6 +75,20 @@ function Get-SelectedSkills {
         }
     }
     return $Skills
+}
+
+function Remove-BrokenJunctions {
+    param ([string]$TargetRoot)
+    if (Test-Path $TargetRoot) {
+        Get-ChildItem -Path $TargetRoot -Force | ForEach-Object {
+            if ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                $targetPath = $_.Target
+                if ($targetPath -and (-not (Test-Path $targetPath))) {
+                    $_.Delete()
+                }
+            }
+        }
+    }
 }
 
 function Link-SkillDirectory {
@@ -79,22 +111,7 @@ function Link-SkillDirectory {
         # Junctions funcionam no Windows sem exigir modo Administrador
         New-Item -ItemType Junction -Path $Dest -Target $Skill.FullName | Out-Null
     }
-}
-
-function Link-CursorRules {
-    param (
-        [string]$TargetRoot
-    )
-    if (-not (Test-Path $TargetRoot)) {
-        New-Item -ItemType Directory -Force -Path $TargetRoot | Out-Null
-    }
-    foreach ($Skill in (Get-SelectedSkills)) {
-        $SkillMd = Join-Path $Skill.FullName "SKILL.md"
-        if (Test-Path $SkillMd) {
-            $Dest = Join-Path $TargetRoot "$($Skill.Name).mdc"
-            Copy-Item -Path $SkillMd -Destination $Dest -Force
-        }
-    }
+    Remove-BrokenJunctions $TargetRoot
 }
 
 # 1. Modo Projeto Especifico
@@ -115,8 +132,8 @@ if (-not [string]::IsNullOrWhiteSpace($Project)) {
     Link-SkillDirectory (Join-Path $Project ".junie\skills")
     Write-Host "  [OK] IntelliJ / JetBrains (.junie\skills\) configurado." -ForegroundColor Green
 
-    Link-CursorRules (Join-Path $Project ".cursor\rules")
-    Write-Host "  [OK] Cursor (.cursor\rules\) configurado." -ForegroundColor Green
+    Link-SkillDirectory (Join-Path $Project ".cursor\skills")
+    Write-Host "  [OK] Cursor (.cursor\skills\) configurado." -ForegroundColor Green
 
     Write-Host "Concluido com sucesso no projeto!" -ForegroundColor Cyan
     exit 0
@@ -152,8 +169,8 @@ Write-Host "  [OK] IntelliJ / JetBrains Junie (~\.junie\skills) configurado." -F
 Link-SkillDirectory (Join-Path $UserHome ".claude\skills")
 Write-Host "  [OK] Claude Code (~\.claude\skills) configurado." -ForegroundColor Green
 
-Link-CursorRules (Join-Path $UserHome ".cursor\rules")
-Write-Host "  [OK] Cursor Global (~\.cursor\rules) configurado." -ForegroundColor Green
+Link-SkillDirectory (Join-Path $UserHome ".cursor\skills")
+Write-Host "  [OK] Cursor Global (~\.cursor\skills) configurado." -ForegroundColor Green
 
 # 3. Atualizar Catalogo Dinamico no README.md (se Python estiver disponivel)
 $CatalogScript = Join-Path $SourceDir "scripts\update-catalog.py"
@@ -162,4 +179,4 @@ if ((Test-Path $CatalogScript) -and (Get-Command python -ErrorAction SilentlyCon
 }
 
 Write-Host ""
-Write-Host "Pronto! Todas as skills foram vinculadas." -ForegroundColor Cyan
+Write-Host "Pronto! Todas as skills foram vinculadas com suporte completo a camadas." -ForegroundColor Cyan

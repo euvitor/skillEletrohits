@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
 update-catalog.py
-Varre os álbuns e skills em skills/<album>/<skill>/SKILL.md, extrai nome e descrição
-do frontmatter YAML e atualiza as tabelas agrupadas por álbum entre
-<!-- AUTO_SKILLS_TABLE:START --> e <!-- AUTO_SKILLS_TABLE:END --> no README.md.
+Varre os álbuns e skills em skills/<album>/<skill>/SKILL.md, extrai nome, descrição
+e resumo das camadas (references/, assets/, scripts/, rules/) e atualiza:
+1. As tabelas agrupadas por álbum entre <!-- AUTO_SKILLS_TABLE:START --> e <!-- AUTO_SKILLS_TABLE:END -->
+2. O badge de contagem de faixas e álbuns no topo do README.md.
 """
 
 import re
@@ -18,9 +19,22 @@ START_MARKER = "<!-- AUTO_SKILLS_TABLE:START -->"
 END_MARKER = "<!-- AUTO_SKILLS_TABLE:END -->"
 
 ALBUM_TITLES = {
-    "vol-1-core": "### 💿 Vol. 1 — Técnico, Segurança & Performance",
-    "vol-2-estetica": "### ✨ Vol. 2 — Estética, UI/UX & Acabamento",
+    "vol-1-security": "### 💿 Vol. 1 — Segurança & Integridade",
+    "vol-2-engineering": "### 🏗️ Vol. 2 — Arquitetura, Qualidade & Performance",
+    "vol-3-ux": "### ✨ Vol. 3 — Interface, UX & Acabamento",
+    "vol-4-workflow": "### 🧭 Vol. 4 — Workflow, Decisões & Entrega",
 }
+
+HUB_SKILLS = {"codebase-audit", "ui-ux-audit"}
+
+
+def format_album_title(album_slug: str) -> str:
+    if album_slug in ALBUM_TITLES:
+        return ALBUM_TITLES[album_slug]
+    if album_slug.startswith("stack-"):
+        tech = album_slug.removeprefix("stack-").replace("-", " ").title()
+        return f"### 🎛️ Edição Especial — {tech}"
+    return f"### 🎵 {album_slug}"
 
 
 def parse_frontmatter(skill_md_path: Path):
@@ -32,7 +46,11 @@ def parse_frontmatter(skill_md_path: Path):
     frontmatter = match.group(1)
 
     name_match = re.search(r"^name:\s*([^\n]+)", frontmatter, re.MULTILINE)
-    name = name_match.group(1).strip().strip("\"'") if name_match else skill_md_path.parent.name
+    name = (
+        name_match.group(1).strip().strip("\"'")
+        if name_match
+        else skill_md_path.parent.name
+    )
 
     desc_match = re.search(
         r"^description:\s*(?:>-\s*|\|\s*|\s*)(.*?)(?=\n[a-zA-Z0-9_-]+:|\Z)",
@@ -47,6 +65,26 @@ def parse_frontmatter(skill_md_path: Path):
         desc = "Sem descrição."
 
     return name, desc
+
+
+def summarize_layers(skill_path: Path) -> str:
+    parts: list[str] = []
+    mapping = [
+        ("references", "ref", "refs"),
+        ("assets", "asset", "assets"),
+        ("scripts", "script", "scripts"),
+        ("rules", "rule", "rules"),
+    ]
+    for folder, singular, plural in mapping:
+        sub = skill_path / folder
+        if sub.is_dir():
+            count = sum(
+                1 for f in sub.iterdir() if f.is_file() and f.name != ".DS_Store"
+            )
+            if count > 0:
+                label = singular if count == 1 else plural
+                parts.append(f"{count} {label}")
+    return " · ".join(parts) if parts else "SKILL.md"
 
 
 def main():
@@ -70,7 +108,8 @@ def main():
                     name, desc = parse_frontmatter(skill_md)
                     if name:
                         rel_link = f"skills/{album_path.name}/{skill_path.name}/SKILL.md"
-                        skills.append((name, desc, rel_link))
+                        layers = summarize_layers(skill_path)
+                        skills.append((name, desc, layers, rel_link))
 
         if not skills:
             continue
@@ -78,19 +117,18 @@ def main():
         total_albums += 1
         total_skills += len(skills)
 
-        # Manter ai-app-audit no topo do seu álbum e ordenar demais alfabeticamente
-        skills.sort(key=lambda item: (0 if item[0] == "ai-app-audit" else 1, item[0]))
+        # Manter Hubs (codebase-audit, ui-ux-audit) no topo do seu álbum e ordenar demais alfabeticamente
+        skills.sort(key=lambda item: (0 if item[0] in HUB_SKILLS else 1, item[0]))
 
-        album_title = ALBUM_TITLES.get(
-            album_path.name, f"### 🎵 {album_path.name}"
-        )
-        sections.append(album_title)
+        sections.append(format_album_title(album_path.name))
         sections.append("")
-        sections.append("| Skill | Descrição | Arquivo |")
-        sections.append("| :--- | :--- | :--- |")
-        for name, desc, link in skills:
-            badge = "🪩 " if name == "ai-app-audit" else ""
-            sections.append(f"| {badge}`{name}` | {desc} | [`SKILL.md`]({link}) |")
+        sections.append("| Skill | Descrição | Camada 3 | Arquivo |")
+        sections.append("| :--- | :--- | :--- | :--- |")
+        for name, desc, layers, link in skills:
+            badge = "🪩 " if name in HUB_SKILLS else ""
+            sections.append(
+                f"| {badge}`{name}` | {desc} | `{layers}` | [`SKILL.md`]({link}) |"
+            )
         sections.append("")
 
     sections.append(END_MARKER)
@@ -113,8 +151,21 @@ def main():
         print("Marcadores não encontrados no README.md.")
         sys.exit(1)
 
+    # Atualizar badge dinâmico de contagem (Skills-X%20Faixas%20%7C%20Y%20Álbuns)
+    album_word = "Álbum" if total_albums == 1 else "Álbuns"
+    faixa_word = "Faixa" if total_skills == 1 else "Faixas"
+    badge_pattern = re.compile(
+        r"https://img\.shields\.io/badge/Skills-\d+%20Faixas?%20%7C%20\d+%20%C3%81lbuns?-blueviolet\.svg|https://img\.shields\.io/badge/Skills-\d+%20Faixas?%20%7C%20\d+%20Álbuns?-blueviolet\.svg"
+    )
+    updated_content = badge_pattern.sub(
+        f"https://img.shields.io/badge/Skills-{total_skills}%20{faixa_word}%20%7C%20{total_albums}%20{album_word}-blueviolet.svg",
+        updated_content,
+    )
+
     README_FILE.write_text(updated_content, encoding="utf-8")
-    print(f"✔ Catálogo atualizado com {total_skills} skills em {total_albums} álbum(ns) no README.md!")
+    print(
+        f"✔ Catálogo atualizado com {total_skills} skills em {total_albums} álbum(ns) no README.md!"
+    )
 
 
 if __name__ == "__main__":

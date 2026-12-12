@@ -1,5 +1,5 @@
 {
   "name": "skillEletrohits",
-  "description": "Biblioteca universal de skills e procedimentos para agentes de IA (Antigravity, Android Studio, IntelliJ IDEA, Claude Code, Cursor, etc.)",
-  "version": "2.0.0"
+  "description": "Biblioteca modular de Agent Skills em camadas (Progressive Disclosure), agnóstica de stack e organizada em álbuns temáticos para Antigravity, Android Studio, IntelliJ IDEA, Claude Code, Cursor e Junie.",
+  "version": "3.0.0"
 }
